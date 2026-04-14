@@ -17,6 +17,7 @@
 		A10000000000000000000029 /* IsolatedRegionsExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* IsolatedRegionsExample.swift */; };
 		A1000000000000000000002A /* LiveRowsExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* LiveRowsExample.swift */; };
 		A1000000000000000000002B /* UserInputExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001B /* UserInputExample.swift */; };
+		A1000000000000000000002C /* UserInputIsolatedExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001C /* UserInputIsolatedExample.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +31,7 @@
 		A10000000000000000000019 /* IsolatedRegionsExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsolatedRegionsExample.swift; sourceTree = "<group>"; };
 		A1000000000000000000001A /* LiveRowsExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRowsExample.swift; sourceTree = "<group>"; };
 		A1000000000000000000001B /* UserInputExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserInputExample.swift; sourceTree = "<group>"; };
+		A1000000000000000000001C /* UserInputIsolatedExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserInputIsolatedExample.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +64,7 @@
 				A10000000000000000000019 /* IsolatedRegionsExample.swift */,
 				A1000000000000000000001A /* LiveRowsExample.swift */,
 				A1000000000000000000001B /* UserInputExample.swift */,
+				A1000000000000000000001C /* UserInputIsolatedExample.swift */,
 				A10000000000000000000015 /* Ticker.swift */,
 				A10000000000000000000016 /* Assets.xcassets */,
 			);
@@ -158,6 +161,7 @@
 				A10000000000000000000029 /* IsolatedRegionsExample.swift in Sources */,
 				A1000000000000000000002A /* LiveRowsExample.swift in Sources */,
 				A1000000000000000000002B /* UserInputExample.swift in Sources */,
+				A1000000000000000000002C /* UserInputIsolatedExample.swift in Sources */,
 				A10000000000000000000025 /* Ticker.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

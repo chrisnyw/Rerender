@@ -1,11 +1,32 @@
 import SwiftUI
 
+/// A view wrapper that records each body re-evaluation of its content to
+/// the shared ``RerenderStore``.
+///
+/// Prefer the ``SwiftUI/View/rerender(_:file:line:)`` modifier over
+/// instantiating this type directly:
+///
+///     ChildView().rerender("CartTotal")
+///
+/// In `DEBUG` builds, the wrapper's `body` evaluates the wrapped content's
+/// `body` once to subscribe to its observable reads, snapshots its stored
+/// properties via `Mirror`, and dispatches a record to ``RerenderStore``.
+/// In release builds it compiles to a transparent passthrough.
 public struct Rerender<Content: View>: View {
     private let label: String?
     private let file: String
     private let line: Int
     private let content: () -> Content
 
+    /// Creates a render-counting wrapper around `content`.
+    ///
+    /// - Parameters:
+    ///   - label: Stable name shown in the HUD. Pass an explicit string
+    ///     for anything long-lived; otherwise the call site's
+    ///     `#fileID:#line` is used as a fallback.
+    ///   - file: Defaults to `#fileID`. Usually leave at the default.
+    ///   - line: Defaults to `#line`. Usually leave at the default.
+    ///   - content: The view to wrap and count.
     public init(
         _ label: String? = nil,
         file: String = #fileID,
@@ -57,6 +78,21 @@ public struct Rerender<Content: View>: View {
 }
 
 public extension View {
+    /// Wraps `self` in a render-counting modifier. Every body
+    /// re-evaluation is recorded against ``RerenderStore/shared`` and
+    /// shown in the HUD attached via ``rerenderHUD(alignment:)``.
+    ///
+    ///     MyView()
+    ///         .rerender("CartTotal")
+    ///
+    /// In release builds this call expands to a no-op.
+    ///
+    /// - Parameters:
+    ///   - label: Stable name shown in the HUD. Defaults to the call
+    ///     site's `#fileID:#line` for inferred identity — pass an
+    ///     explicit string for views that may be moved or renamed.
+    ///   - file: Defaults to `#fileID`. Usually leave at the default.
+    ///   - line: Defaults to `#line`. Usually leave at the default.
     func rerender(
         _ label: String? = nil,
         file: String = #fileID,

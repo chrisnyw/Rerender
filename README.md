@@ -77,10 +77,13 @@ RerenderStore.shared.reset()
 ## Try the demo
 
 ```bash
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift run RerenderDemo
+cd DemoApp
+open DemoApp.xcodeproj
 ```
 
-A two-panel macOS demo: a "wasteful" dashboard whose parent reads a tick counter directly (everything re-renders), and an "optimized" version that isolates the tick-reading into a leaf view (the static siblings stay at `1×`). Flip the segmented control to see the counts diverge.
+Opens an iOS 17+ demo app in Xcode with five hand-built scenarios: a "wasteful" dashboard whose parent reads a tick counter directly (everything re-renders), an "optimized" version that pushes the read into leaf views (static siblings stay at `1×`), two isolation examples showing live and static regions on the same screen, and an interactive form whose `TextField` / `Slider` / `Button` cascade re-renders to every static sibling. Pick any iPhone simulator and hit ⌘R.
+
+See [`DemoApp/README.md`](DemoApp/README.md) for the full breakdown of each example.
 
 ## How attribution works
 

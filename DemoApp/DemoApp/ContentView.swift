@@ -38,10 +38,16 @@ struct ContentView: View {
                         LiveRowsExample()
                     }
                     exampleLink(
-                        title: "User input",
-                        summary: "TextField, Slider, and Button at the parent — every keystroke re-renders everything below."
+                        title: "User input — wasteful",
+                        summary: "TextField, Slider, and Button at the parent — every keystroke re-renders everything below, including static cards."
                     ) {
                         UserInputExample()
+                    }
+                    exampleLink(
+                        title: "User input — isolated",
+                        summary: "Same controls, but wrapped in a leaf view that owns its own @State. Static cards stay at 1×."
+                    ) {
+                        UserInputIsolatedExample()
                     }
                 } header: {
                     Text("Isolation patterns")
