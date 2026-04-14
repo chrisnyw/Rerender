@@ -40,44 +40,12 @@ struct WastefulExample: View {
     }
 }
 
-private struct DashboardHeader: View {
-    let title: String
-    var body: some View {
-        Text(title).font(.headline)
-    }
-}
-
 private struct LiveClock: View {
     let tick: Int
+
     var body: some View {
         Label("Tick \(tick)", systemImage: "clock")
             .monospacedDigit()
             .font(.caption)
-    }
-}
-
-private struct LiveBadge: View {
-    var body: some View {
-        Label("Live", systemImage: "dot.radiowaves.left.and.right")
-            .foregroundStyle(.green)
-            .font(.caption)
-    }
-}
-
-private struct ChartCard: View {
-    let label: String
-    let value: String
-    let delta: String
-    var body: some View {
-        HStack {
-            Text(label).font(.headline)
-            Spacer()
-            Text(value).font(.title3.monospacedDigit())
-            Text(delta)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-        }
-        .padding(14)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
     }
 }

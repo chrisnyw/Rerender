@@ -38,15 +38,9 @@ struct OptimizedExample: View {
     }
 }
 
-private struct DashboardHeader: View {
-    let title: String
-    var body: some View {
-        Text(title).font(.headline)
-    }
-}
-
 private struct LiveClock: View {
     let ticker: Ticker
+
     var body: some View {
         Label("Tick \(ticker.tick)", systemImage: "clock")
             .monospacedDigit()
@@ -54,34 +48,9 @@ private struct LiveClock: View {
     }
 }
 
-private struct LiveBadge: View {
-    var body: some View {
-        Label("Live", systemImage: "dot.radiowaves.left.and.right")
-            .foregroundStyle(.green)
-            .font(.caption)
-    }
-}
-
-private struct ChartCard: View {
-    let label: String
-    let value: String
-    let delta: String
-    var body: some View {
-        HStack {
-            Text(label).font(.headline)
-            Spacer()
-            Text(value).font(.title3.monospacedDigit())
-            Text(delta)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-        }
-        .padding(14)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
-    }
-}
-
 private struct BigTick: View {
     let ticker: Ticker
+
     var body: some View {
         Text("Tick: \(ticker.tick)")
             .font(.system(.title, design: .monospaced).bold())
