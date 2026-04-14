@@ -53,7 +53,7 @@ public final class RerenderStore {
         entry.lastDurationNanos = durationNanos
         entry.totalDurationNanos &+= durationNanos
         entry.lastReason = reason
-        entry.lastUpdate = Date()
+        entry.lastUpdate = .now
         stats[key] = entry
     }
 

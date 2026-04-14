@@ -20,6 +20,10 @@ public struct Rerender<Content: View>: View {
 
     public var body: some View {
         #if DEBUG
+        guard RerenderStore.shared.isEnabled else {
+            return content()
+        }
+
         let clock = ContinuousClock()
         let start = clock.now
         let view = content()

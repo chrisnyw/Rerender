@@ -3,8 +3,6 @@
 .swiftpm/
 DerivedData/
 Package.resolved
-*.xcodeproj
-*.xcworkspace
 xcuserdata/
 *.pbxuser
 *.perspectivev3

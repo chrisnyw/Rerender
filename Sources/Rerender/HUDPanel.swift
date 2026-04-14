@@ -1,0 +1,59 @@
+#if DEBUG
+import SwiftUI
+
+let rerenderHUDCoordSpace = "RerenderHUDContainer"
+
+struct HUDPanel: View {
+    let containerSize: CGSize
+    @State private var corner: HUDCorner
+    @State private var dragOffset: CGSize = .zero
+    @State private var isExpanded: Bool = true
+    private let store = RerenderStore.shared
+
+    init(containerSize: CGSize, initialCorner: HUDCorner) {
+        self.containerSize = containerSize
+        self._corner = State(initialValue: initialCorner)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HUDHeader(isExpanded: $isExpanded)
+                .contentShape(Rectangle())
+                .simultaneousGesture(dragGesture)
+            if isExpanded {
+                Divider()
+                HUDList(store: store)
+                HUDFooter(count: store.stats.count) {
+                    store.reset()
+                }
+            }
+        }
+        .padding(10)
+        .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(.white.opacity(0.15))
+        }
+        .frame(width: 280)
+        .font(.system(.caption, design: .monospaced))
+        .shadow(radius: 6)
+        .offset(dragOffset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .named(rerenderHUDCoordSpace))
+            .onChanged { value in
+                dragOffset = value.translation
+            }
+            .onEnded(handleDragEnd)
+    }
+
+    private func handleDragEnd(value: DragGesture.Value) {
+        withAnimation(.snappy) {
+            corner = HUDCorner.nearest(to: value.location, in: containerSize)
+            dragOffset = .zero
+        }
+    }
+}
+#endif

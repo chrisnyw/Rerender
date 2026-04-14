@@ -10,8 +10,8 @@ struct WastefulExample: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
 
-            HStack(spacing: 20) {
-                DashboardHeader(title: "Revenue dashboard")
+            HStack(spacing: 16) {
+                DashboardHeader(title: "Revenue")
                     .rerender("Header")
                 LiveClock(tick: ticker.tick)
                     .rerender("LiveClock")
@@ -26,20 +26,19 @@ struct WastefulExample: View {
             ChartCard(label: "Error rate", value: "0.34%", delta: "−0.1%")
                 .rerender("ChartCard/Errors")
 
-            Spacer()
-
             Text("Tick: \(ticker.tick)")
-                .font(.system(.largeTitle, design: .monospaced).bold())
+                .font(.system(.title, design: .monospaced).bold())
                 .foregroundStyle(.tint)
+                .padding(.top, 8)
         }
-        .padding(24)
+        .padding(20)
     }
 }
 
 private struct DashboardHeader: View {
     let title: String
     var body: some View {
-        Text(title).font(.title3.bold())
+        Text(title).font(.headline)
     }
 }
 
@@ -48,6 +47,7 @@ private struct LiveClock: View {
     var body: some View {
         Label("Tick \(tick)", systemImage: "clock")
             .monospacedDigit()
+            .font(.caption)
     }
 }
 
@@ -55,6 +55,7 @@ private struct LiveBadge: View {
     var body: some View {
         Label("Live", systemImage: "dot.radiowaves.left.and.right")
             .foregroundStyle(.green)
+            .font(.caption)
     }
 }
 
