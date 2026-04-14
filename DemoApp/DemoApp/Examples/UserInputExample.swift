@@ -2,6 +2,7 @@ import SwiftUI
 import Rerender
 
 struct UserInputExample: View {
+    @Environment(RerenderStore.self) private var rerenderStore
     @State private var displayName: String = "Chris"
     @State private var fontScale: Double = 1.0
     @State private var bumpCount: Int = 0
@@ -40,6 +41,6 @@ struct UserInputExample: View {
         }
         .navigationTitle("User input")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { RerenderStore.shared.reset() }
+        .onAppear { rerenderStore.reset() }
     }
 }

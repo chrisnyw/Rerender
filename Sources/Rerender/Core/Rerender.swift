@@ -13,6 +13,8 @@ import SwiftUI
 /// properties via `Mirror`, and dispatches a record to ``RerenderStore``.
 /// In release builds it compiles to a transparent passthrough.
 public struct Rerender<Content: View>: View {
+    @Environment(RerenderStore.self) private var store: RerenderStore?
+
     private let label: String?
     private let file: String
     private let line: Int
@@ -41,7 +43,7 @@ public struct Rerender<Content: View>: View {
 
     public var body: some View {
         #if DEBUG
-        guard RerenderStore.shared.isEnabled else {
+        guard let store, store.isEnabled else {
             return content()
         }
 
@@ -55,7 +57,7 @@ public struct Rerender<Content: View>: View {
         let key = ViewKey(label: label, file: file, line: line)
 
         Task { @MainActor in
-            RerenderStore.shared.record(
+            store.record(
                 key: key,
                 durationNanos: nanos,
                 snapshot: snapshot

@@ -4,13 +4,14 @@ import SwiftUI
 let rerenderHUDCoordSpace = "RerenderHUDContainer"
 
 struct HUDPanel: View {
+    let store: RerenderStore
     let containerSize: CGSize
     @State private var corner: HUDCorner
     @State private var dragOffset: CGSize = .zero
     @State private var isExpanded: Bool = true
-    private let store = RerenderStore.shared
 
-    init(containerSize: CGSize, initialCorner: HUDCorner) {
+    init(store: RerenderStore, containerSize: CGSize, initialCorner: HUDCorner) {
+        self.store = store
         self.containerSize = containerSize
         self._corner = State(initialValue: initialCorner)
     }

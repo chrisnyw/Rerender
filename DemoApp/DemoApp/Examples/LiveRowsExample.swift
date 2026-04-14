@@ -2,6 +2,7 @@ import SwiftUI
 import Rerender
 
 struct LiveRowsExample: View {
+    @Environment(RerenderStore.self) private var rerenderStore
     @State private var ticker = Ticker()
 
     private let rows: [FeedRow] = [
@@ -32,7 +33,8 @@ struct LiveRowsExample: View {
         }
         .navigationTitle("Live feed")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { RerenderStore.shared.reset() }
+        .onAppear { rerenderStore.reset() }
+        .task { await ticker.run() }
     }
 
     @ViewBuilder

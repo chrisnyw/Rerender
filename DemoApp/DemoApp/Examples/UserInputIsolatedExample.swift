@@ -2,6 +2,8 @@ import SwiftUI
 import Rerender
 
 struct UserInputIsolatedExample: View {
+    @Environment(RerenderStore.self) private var rerenderStore
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -28,7 +30,7 @@ struct UserInputIsolatedExample: View {
         }
         .navigationTitle("User input — isolated")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { RerenderStore.shared.reset() }
+        .onAppear { rerenderStore.reset() }
     }
 }
 

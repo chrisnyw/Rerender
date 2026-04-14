@@ -2,6 +2,7 @@ import SwiftUI
 import Rerender
 
 struct WastefulExample: View {
+    @Environment(RerenderStore.self) private var rerenderStore
     @State private var ticker = Ticker()
 
     var body: some View {
@@ -36,7 +37,8 @@ struct WastefulExample: View {
         }
         .navigationTitle("Wasteful dashboard")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { RerenderStore.shared.reset() }
+        .onAppear { rerenderStore.reset() }
+        .task { await ticker.run() }
     }
 }
 

@@ -7,11 +7,14 @@ public extension View {
     /// most recent re-render.
     ///
     ///     RootView()
+    ///         .environment(rerenderStore)
     ///         .rerenderHUD()
     ///
-    /// The user can drag the HUD by its header and it will snap to the
-    /// nearest of the four screen corners on release. Tap the chevron
-    /// in the header to collapse to a title-only strip.
+    /// Requires a ``RerenderStore`` in the SwiftUI environment — without
+    /// one, this modifier is a no-op. The user can drag the HUD by its
+    /// header and it will snap to the nearest of the four screen corners
+    /// on release. Tap the chevron in the header to collapse to a
+    /// title-only strip.
     ///
     /// In release builds this call expands to a no-op.
     ///
@@ -25,19 +28,25 @@ public extension View {
 }
 
 struct RerenderHUDModifier: ViewModifier {
+    @Environment(RerenderStore.self) private var store: RerenderStore?
     let alignment: Alignment
 
     func body(content: Content) -> some View {
         #if DEBUG
-        content.overlay {
-            GeometryReader { proxy in
-                HUDPanel(
-                    containerSize: proxy.size,
-                    initialCorner: HUDCorner(alignment: alignment)
-                )
+        if let store {
+            content.overlay {
+                GeometryReader { proxy in
+                    HUDPanel(
+                        store: store,
+                        containerSize: proxy.size,
+                        initialCorner: HUDCorner(alignment: alignment)
+                    )
+                }
+                .padding(8)
+                .coordinateSpace(.named(rerenderHUDCoordSpace))
             }
-            .padding(8)
-            .coordinateSpace(.named(rerenderHUDCoordSpace))
+        } else {
+            content
         }
         #else
         content

@@ -19,7 +19,12 @@ struct HUDList: View {
 
     private var sortedKeys: [ViewKey] {
         store.stats.keys.sorted { lhs, rhs in
-            (store.stats[lhs]?.count ?? 0) > (store.stats[rhs]?.count ?? 0)
+            let lhsCount = store.stats[lhs]?.count ?? 0
+            let rhsCount = store.stats[rhs]?.count ?? 0
+            if lhsCount != rhsCount {
+                return lhsCount > rhsCount
+            }
+            return lhs.label < rhs.label
         }
     }
 }

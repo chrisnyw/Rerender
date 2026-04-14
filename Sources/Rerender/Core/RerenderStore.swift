@@ -1,19 +1,31 @@
 import Foundation
 import Observation
 
-/// The main-actor singleton that aggregates render statistics for every
+/// The main-actor store that aggregates render statistics for every
 /// ``rerender(_:file:line:)``-wrapped view in the app.
 ///
-/// The store is read by the HUD and can also be inspected directly from
-/// debug code. To pause all tracking without removing call sites, set
-/// ``isEnabled`` to `false`.
+/// Create one instance in your app's root and inject it via the SwiftUI
+/// environment. ``Rerender`` and the HUD modifier both read the store
+/// from the environment:
+///
+///     @main
+///     struct MyApp: App {
+///         @State private var rerenderStore = RerenderStore()
+///
+///         var body: some Scene {
+///             WindowGroup {
+///                 ContentView()
+///                     .environment(rerenderStore)
+///             }
+///         }
+///     }
+///
+/// Views that want to read stats or call ``reset()`` can access the
+/// same instance via `@Environment(RerenderStore.self)`. To pause all
+/// tracking without removing call sites, set ``isEnabled`` to `false`.
 @MainActor
 @Observable
 public final class RerenderStore {
-    /// The shared store used by the `.rerender()` and `.rerenderHUD()`
-    /// modifiers.
-    public static let shared = RerenderStore()
-
     /// Per-view render statistics shown in the HUD.
     public struct Stats: Sendable, Equatable {
         /// Total body re-evaluations recorded for this view since the
@@ -56,7 +68,10 @@ public final class RerenderStore {
     @ObservationIgnored
     private var snapshots: [ViewKey: [String: String]] = [:]
 
-    private init() {}
+    /// Creates a new render store. Inject it into the SwiftUI
+    /// environment so `.rerender()`-wrapped views and `.rerenderHUD()`
+    /// can find it.
+    public init() {}
 
     func record(
         key: ViewKey,

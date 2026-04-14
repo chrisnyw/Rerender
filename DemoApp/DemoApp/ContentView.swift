@@ -2,6 +2,8 @@ import SwiftUI
 import Rerender
 
 struct ContentView: View {
+    @Environment(RerenderStore.self) private var rerenderStore
+
     var body: some View {
         NavigationStack {
             List {
@@ -85,6 +87,6 @@ struct ContentView: View {
     }
 
     private func resetCounts() {
-        RerenderStore.shared.reset()
+        rerenderStore.reset()
     }
 }
