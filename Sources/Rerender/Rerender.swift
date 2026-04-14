@@ -27,6 +27,7 @@ public struct Rerender<Content: View>: View {
         let clock = ContinuousClock()
         let start = clock.now
         let view = content()
+        _ = view.body
         let snapshot = MirrorDiff.snapshot(view)
         let elapsed = clock.now - start
         let nanos = Self.nanoseconds(from: elapsed)

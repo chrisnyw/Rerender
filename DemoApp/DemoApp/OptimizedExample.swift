@@ -5,31 +5,36 @@ struct OptimizedExample: View {
     @State private var ticker = Ticker()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Same dashboard. The tick-reading views are now isolated leaves — the parent body no longer reads `ticker.tick`, so SwiftUI stops invalidating the static siblings.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Same dashboard. The tick-reading views are now isolated leaves — the parent body no longer reads `ticker.tick`, so SwiftUI stops invalidating the static siblings.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
 
-            HStack(spacing: 16) {
-                DashboardHeader(title: "Revenue")
-                    .rerender("Header")
-                LiveClock(ticker: ticker)
-                    .rerender("LiveClock")
-                LiveBadge()
-                    .rerender("LiveBadge")
+                HStack(spacing: 16) {
+                    DashboardHeader(title: "Revenue")
+                        .rerender("Optimized/Header")
+                    LiveClock(ticker: ticker)
+                        .rerender("Optimized/LiveClock")
+                    LiveBadge()
+                        .rerender("Optimized/LiveBadge")
+                }
+
+                ChartCard(label: "Revenue", value: "$12,930", delta: "+4.2%")
+                    .rerender("Optimized/ChartCard/Revenue")
+                ChartCard(label: "Active users", value: "1,204", delta: "+12")
+                    .rerender("Optimized/ChartCard/Users")
+                ChartCard(label: "Error rate", value: "0.34%", delta: "−0.1%")
+                    .rerender("Optimized/ChartCard/Errors")
+
+                BigTick(ticker: ticker)
+                    .padding(.top, 8)
             }
-
-            ChartCard(label: "Revenue", value: "$12,930", delta: "+4.2%")
-                .rerender("ChartCard/Revenue")
-            ChartCard(label: "Active users", value: "1,204", delta: "+12")
-                .rerender("ChartCard/Users")
-            ChartCard(label: "Error rate", value: "0.34%", delta: "−0.1%")
-                .rerender("ChartCard/Errors")
-
-            BigTick(ticker: ticker)
-                .padding(.top, 8)
+            .padding(20)
         }
-        .padding(20)
+        .navigationTitle("Optimized dashboard")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { RerenderStore.shared.reset() }
     }
 }
 

@@ -14,7 +14,9 @@
 		A10000000000000000000025 /* Ticker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Ticker.swift */; };
 		A10000000000000000000026 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* Assets.xcassets */; };
 		A10000000000000000000027 /* Rerender in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000010 /* Rerender */; };
-		A10000000000000000000028 /* ModeBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* ModeBar.swift */; };
+		A10000000000000000000029 /* IsolatedRegionsExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* IsolatedRegionsExample.swift */; };
+		A1000000000000000000002A /* LiveRowsExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* LiveRowsExample.swift */; };
+		A1000000000000000000002B /* UserInputExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001B /* UserInputExample.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,7 +27,9 @@
 		A10000000000000000000015 /* Ticker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ticker.swift; sourceTree = "<group>"; };
 		A10000000000000000000016 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000017 /* DemoApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DemoApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000018 /* ModeBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeBar.swift; sourceTree = "<group>"; };
+		A10000000000000000000019 /* IsolatedRegionsExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsolatedRegionsExample.swift; sourceTree = "<group>"; };
+		A1000000000000000000001A /* LiveRowsExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRowsExample.swift; sourceTree = "<group>"; };
+		A1000000000000000000001B /* UserInputExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserInputExample.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -53,9 +57,11 @@
 			children = (
 				A10000000000000000000011 /* DemoAppApp.swift */,
 				A10000000000000000000012 /* ContentView.swift */,
-				A10000000000000000000018 /* ModeBar.swift */,
 				A10000000000000000000013 /* WastefulExample.swift */,
 				A10000000000000000000014 /* OptimizedExample.swift */,
+				A10000000000000000000019 /* IsolatedRegionsExample.swift */,
+				A1000000000000000000001A /* LiveRowsExample.swift */,
+				A1000000000000000000001B /* UserInputExample.swift */,
 				A10000000000000000000015 /* Ticker.swift */,
 				A10000000000000000000016 /* Assets.xcassets */,
 			);
@@ -147,9 +153,11 @@
 			files = (
 				A10000000000000000000021 /* DemoAppApp.swift in Sources */,
 				A10000000000000000000022 /* ContentView.swift in Sources */,
-				A10000000000000000000028 /* ModeBar.swift in Sources */,
 				A10000000000000000000023 /* WastefulExample.swift in Sources */,
 				A10000000000000000000024 /* OptimizedExample.swift in Sources */,
+				A10000000000000000000029 /* IsolatedRegionsExample.swift in Sources */,
+				A1000000000000000000002A /* LiveRowsExample.swift in Sources */,
+				A1000000000000000000002B /* UserInputExample.swift in Sources */,
 				A10000000000000000000025 /* Ticker.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
