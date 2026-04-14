@@ -1,0 +1,13 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+Package.resolved
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+*.pbxuser
+*.perspectivev3
+.idea/
+HANDOFF.md
+.claude/
