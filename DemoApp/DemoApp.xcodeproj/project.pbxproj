@@ -22,6 +22,10 @@
 		18EEECD22F8EED1100BA0F73 /* Ticker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EEECD12F8EED1100BA0F73 /* Ticker.swift */; };
 		18EEECD52F8EED2000BA0F73 /* DemoAppApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EEECD42F8EED2000BA0F73 /* DemoAppApp.swift */; };
 		18EEECD62F8EED2000BA0F73 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EEECD32F8EED2000BA0F73 /* ContentView.swift */; };
+		18EEECE12F8EFC0000BA0F73 /* ExampleLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EEECE02F8EFC0000BA0F73 /* ExampleLink.swift */; };
+		18EEECE32F8EFC0000BA0F73 /* LiveRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EEECE22F8EFC0000BA0F73 /* LiveRegion.swift */; };
+		18EEECE52F8EFC0000BA0F73 /* StaticRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EEECE42F8EFC0000BA0F73 /* StaticRegion.swift */; };
+		18EEECE72F8EFC0000BA0F73 /* FeedCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EEECE62F8EFC0000BA0F73 /* FeedCell.swift */; };
 		A10000000000000000000026 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* Assets.xcassets */; };
 		A10000000000000000000027 /* Rerender in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000010 /* Rerender */; };
 /* End PBXBuildFile section */
@@ -42,6 +46,10 @@
 		18EEECD12F8EED1100BA0F73 /* Ticker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ticker.swift; sourceTree = "<group>"; };
 		18EEECD32F8EED2000BA0F73 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		18EEECD42F8EED2000BA0F73 /* DemoAppApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoAppApp.swift; sourceTree = "<group>"; };
+		18EEECE02F8EFC0000BA0F73 /* ExampleLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleLink.swift; sourceTree = "<group>"; };
+		18EEECE22F8EFC0000BA0F73 /* LiveRegion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRegion.swift; sourceTree = "<group>"; };
+		18EEECE42F8EFC0000BA0F73 /* StaticRegion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaticRegion.swift; sourceTree = "<group>"; };
+		18EEECE62F8EFC0000BA0F73 /* FeedCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedCell.swift; sourceTree = "<group>"; };
 		A10000000000000000000016 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000017 /* DemoApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DemoApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -91,7 +99,10 @@
 			isa = PBXGroup;
 			children = (
 				18EEECB92F8EECFA00BA0F73 /* IsolatedRegionsExample.swift */,
+				18EEECE22F8EFC0000BA0F73 /* LiveRegion.swift */,
+				18EEECE42F8EFC0000BA0F73 /* StaticRegion.swift */,
 				18EEECBA2F8EECFA00BA0F73 /* LiveRowsExample.swift */,
+				18EEECE62F8EFC0000BA0F73 /* FeedCell.swift */,
 				18EEECBB2F8EECFA00BA0F73 /* OptimizedExample.swift */,
 				18EEECBC2F8EECFA00BA0F73 /* UserInputExample.swift */,
 				18EEECBD2F8EECFA00BA0F73 /* UserInputIsolatedExample.swift */,
@@ -106,6 +117,7 @@
 				18EEECC52F8EED0800BA0F73 /* ChartCard.swift */,
 				18EEECC62F8EED0800BA0F73 /* ControlsCard.swift */,
 				18EEECC72F8EED0800BA0F73 /* DashboardHeader.swift */,
+				18EEECE02F8EFC0000BA0F73 /* ExampleLink.swift */,
 				18EEECC82F8EED0800BA0F73 /* LiveBadge.swift */,
 				18EEECC92F8EED0800BA0F73 /* LivePreview.swift */,
 				18EEECCA2F8EED0800BA0F73 /* StaticInfoCard.swift */,
@@ -211,6 +223,10 @@
 				18EEECC22F8EECFA00BA0F73 /* IsolatedRegionsExample.swift in Sources */,
 				18EEECC32F8EECFA00BA0F73 /* WastefulExample.swift in Sources */,
 				18EEECC42F8EECFA00BA0F73 /* UserInputIsolatedExample.swift in Sources */,
+				18EEECE12F8EFC0000BA0F73 /* ExampleLink.swift in Sources */,
+				18EEECE32F8EFC0000BA0F73 /* LiveRegion.swift in Sources */,
+				18EEECE52F8EFC0000BA0F73 /* StaticRegion.swift in Sources */,
+				18EEECE72F8EFC0000BA0F73 /* FeedCell.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

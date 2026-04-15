@@ -2,19 +2,17 @@ import SwiftUI
 import Rerender
 
 struct ContentView: View {
-    @Environment(RerenderStore.self) private var rerenderStore
-
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    exampleLink(
+                    ExampleLink(
                         title: "Wasteful dashboard",
                         summary: "Parent body reads `ticker.tick`. Every sibling re-evaluates on every tick."
                     ) {
                         WastefulExample()
                     }
-                    exampleLink(
+                    ExampleLink(
                         title: "Optimized dashboard",
                         summary: "Same UI, but the tick read is pushed down to leaves. Only leaves invalidate."
                     ) {
@@ -27,66 +25,45 @@ struct ContentView: View {
                 }
 
                 Section {
-                    exampleLink(
-                        title: "Isolated regions",
-                        summary: "A live top region and a static bottom region on the same screen."
-                    ) {
-                        IsolatedRegionsExample()
-                    }
-                    exampleLink(
-                        title: "Live feed",
-                        summary: "Eight-row feed where only three rows subscribe to the ticker."
-                    ) {
-                        LiveRowsExample()
-                    }
-                    exampleLink(
+                    ExampleLink(
                         title: "User input — wasteful",
                         summary: "TextField, Slider, and Button at the parent — every keystroke re-renders everything below, including static cards."
                     ) {
                         UserInputExample()
                     }
-                    exampleLink(
+                    ExampleLink(
                         title: "User input — isolated",
                         summary: "Same controls, but wrapped in a leaf view that owns its own @State. Static cards stay at 1×."
                     ) {
                         UserInputIsolatedExample()
                     }
                 } header: {
+                    Text("User input")
+                } footer: {
+                    Text("The same lesson, but the state comes from a TextField, Slider, and Button instead of a timer.")
+                }
+
+                Section {
+                    ExampleLink(
+                        title: "Isolated regions",
+                        summary: "A live timer region and a static list of cards on the same screen — only the live region re-renders."
+                    ) {
+                        IsolatedRegionsExample()
+                    }
+                    ExampleLink(
+                        title: "Live feed",
+                        summary: "Eight-row feed where only three rows subscribe to the ticker. The other five stay at 1× forever."
+                    ) {
+                        LiveRowsExample()
+                    }
+                } header: {
                     Text("Isolation patterns")
                 } footer: {
-                    Text("Different parts of the same screen re-render independently when dependencies are scoped correctly.")
+                    Text("Single screens where live and static regions coexist and re-render independently.")
                 }
             }
             .navigationTitle("Rerender")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Reset", action: resetCounts)
-                }
-            }
         }
         .rerenderHUD()
-    }
-
-    @ViewBuilder
-    private func exampleLink<Destination: View>(
-        title: String,
-        summary: String,
-        @ViewBuilder destination: () -> Destination
-    ) -> some View {
-        NavigationLink {
-            destination()
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
-                Text(summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 4)
-        }
-    }
-
-    private func resetCounts() {
-        rerenderStore.reset()
     }
 }

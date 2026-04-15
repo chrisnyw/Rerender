@@ -7,6 +7,18 @@ A tiny, focused debug tool for spotting wasted SwiftUI invalidations. DEBUG-only
 ```swift
 import Rerender
 
+@main
+struct MyApp: App {
+    @State private var rerenderStore = RerenderStore()
+
+    var body: some Scene {
+        WindowGroup {
+            Dashboard()
+                .environment(rerenderStore)
+        }
+    }
+}
+
 struct Dashboard: View {
     var body: some View {
         VStack {
@@ -45,6 +57,26 @@ Requires iOS 17 / macOS 14 and Swift 6.
 
 ## Usage
 
+### Set up the store
+
+Create a `RerenderStore` at your app root and inject it into the SwiftUI environment:
+
+```swift
+@main
+struct MyApp: App {
+    @State private var rerenderStore = RerenderStore()
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environment(rerenderStore)
+        }
+    }
+}
+```
+
+`@State` ties the store's lifetime to the scene, so one instance lives for as long as the window does. Both `.rerender()` and `.rerenderHUD()` read this store from the environment — if you forget the injection, both calls are silent no-ops.
+
 ### Count a view
 
 ```swift
@@ -52,7 +84,7 @@ MyView().rerender()             // label inferred from #fileID:#line
 MyView().rerender("CartTotal")  // explicit label, stable across refactors
 ```
 
-Wraps the view in a counter that records every body re-evaluation to the shared `RerenderStore`.
+Wraps the view in a counter that records every body re-evaluation to the injected `RerenderStore`.
 
 ### Show the HUD
 
@@ -62,12 +94,19 @@ RootView()
     .rerenderHUD(alignment: .bottomLeading)
 ```
 
-Renders a floating panel over the attached view with a ranked list of every tracked view, its re-render count, the reason for the last re-render, and a reset button.
+Renders a floating panel over the attached view with a ranked list of every tracked view, its re-render count, the reason for the last re-render, and a reset button. The HUD reads the same store as `.rerender()` — attach it below the `.environment(rerenderStore)` injection.
 
 ### Reset programmatically
 
 ```swift
-RerenderStore.shared.reset()
+struct MyScreen: View {
+    @Environment(RerenderStore.self) private var rerenderStore
+
+    var body: some View {
+        SomeView()
+            .onAppear { rerenderStore.reset() }
+    }
+}
 ```
 
 ### Release builds
@@ -81,7 +120,7 @@ cd DemoApp
 open DemoApp.xcodeproj
 ```
 
-Opens an iOS 17+ demo app in Xcode with five hand-built scenarios: a "wasteful" dashboard whose parent reads a tick counter directly (everything re-renders), an "optimized" version that pushes the read into leaf views (static siblings stay at `1×`), two isolation examples showing live and static regions on the same screen, and an interactive form whose `TextField` / `Slider` / `Button` cascade re-renders to every static sibling. Pick any iPhone simulator and hit ⌘R.
+Opens an iOS 17+ demo app in Xcode with six hand-built scenarios: a "wasteful" dashboard whose parent reads a tick counter directly (everything re-renders), an "optimized" version that pushes the read into leaf views (static siblings stay at `1×`), two isolation examples showing live and static regions on the same screen, and a paired wasteful/isolated `TextField` + `Slider` + `Button` form demonstrating how parent-owned `@State` cascades re-renders to every static sibling. Pick any iPhone simulator and hit ⌘R.
 
 See [`DemoApp/README.md`](DemoApp/README.md) for the full breakdown of each example.
 
@@ -91,7 +130,7 @@ Each `.rerender()` invocation:
 
 1. Times the wrapped view's construction with `ContinuousClock`.
 2. Snapshots the wrapped view's stored properties via `Mirror`.
-3. Dispatches the result to `RerenderStore` on `@MainActor` (deferred via a `Task` to avoid "modifying state during view update").
+3. Dispatches the result to the environment's `RerenderStore` on `@MainActor` (deferred via a `Task` to avoid "modifying state during view update").
 4. Diffs the snapshot against the previous one. The reason is:
    - `"initial"` on first render,
    - the comma-joined list of changed stored-property labels when Mirror sees a diff (e.g. `"tick, selection"`),

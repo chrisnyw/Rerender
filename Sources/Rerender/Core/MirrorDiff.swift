@@ -1,5 +1,3 @@
-import Foundation
-
 enum MirrorDiff {
     static func snapshot(_ value: Any) -> [String: String] {
         let mirror = Mirror(reflecting: value)

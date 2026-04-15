@@ -1,6 +1,6 @@
 # Rerender Demo App
 
-An iOS 17+ SwiftUI app that exercises the [Rerender](../) library against five hand-built scenarios designed to make SwiftUI's invalidation behavior visible.
+An iOS 17+ SwiftUI app that exercises the [Rerender](../) library against six hand-built scenarios designed to make SwiftUI's invalidation behavior visible.
 
 ## Run it
 
@@ -10,7 +10,7 @@ The project consumes the `Rerender` library as a local Swift package reference t
 
 ## What you see
 
-A `NavigationStack` + `List` of examples organised into two sections, plus a draggable HUD overlay that floats over every screen and shows live re-render counts for every `.rerender()`-wrapped view. Tap the HUD's chevron to collapse it; drag its header to any corner of the screen and it snaps to the nearest one on release.
+A `NavigationStack` + `List` of examples organised into three sections, plus a draggable HUD overlay that floats over every screen and shows live re-render counts for every `.rerender()`-wrapped view. Tap the HUD's chevron to collapse it; drag its header to any corner of the screen and it snaps to the nearest one on release.
 
 ## Examples
 
@@ -23,32 +23,80 @@ A `NavigationStack` + `List` of examples organised into two sections, plus a dra
 
 The two screens render an identical-looking dashboard; the HUD is the only place you can see the difference. Flip between them to watch the counts diverge.
 
+### User input
+
+The same lesson as the core pair, but the mutating state comes from a `TextField`, `Slider`, and `Button` instead of a background timer.
+
+| Example | What it shows |
+|---|---|
+| **User input — wasteful** | Three `@State` properties live at the parent; every keystroke and every continuous slider sample re-runs the parent body, so the three "static reference" cards below the controls tick up alongside the live preview — even though their `let` inputs literally cannot have changed. |
+| **User input — isolated** | Same controls, but wrapped in `IsolatedInputCluster`, a leaf view that owns its own `@State`. The outer body never reads or owns those values, so it never re-runs, and the static reference cards stay pinned at `1×` forever. |
+
+Side-by-side comparison with the wasteful version is the whole lesson — typing in the TextField should not invalidate a privacy policy card.
+
 ### Isolation patterns
 
 | Example | What it shows |
 |---|---|
 | **Isolated regions** | One screen split into a green "live" region (timer cards that subscribe to `ticker.tick` in their leaf bodies) and a gray "static" region (account cards that read nothing observable). Demonstrates that two independent areas of the same screen can have wildly different re-render rates. |
 | **Live feed** | An eight-row feed where three rows are flagged `isLive` and read the ticker in their own leaf bodies. The other five rows hold only `let` strings. The three live rows climb; the five static rows stay at `1×` forever. |
-| **User input** | A `TextField`, `Slider`, and `Button` whose `@State` lives at the parent. Every keystroke and every continuous slider sample re-runs the parent body, so the three "static reference" cards below the controls tick up alongside the live preview — even though their `let` inputs literally cannot have changed. The lesson: scope input state to a leaf to avoid the cascade. |
 
 ## Files
 
 ```
 DemoApp/
-├── DemoApp.xcodeproj/                  Hand-written Xcode project, no xcuserdata
+├── DemoApp.xcodeproj/                        Hand-written Xcode project
 └── DemoApp/
-    ├── DemoAppApp.swift                @main entry point
-    ├── ContentView.swift               NavigationStack + List of examples
-    ├── Ticker.swift                    Shared @Observable timer; ticks every 500ms
-    ├── WastefulExample.swift           Core lesson — wasteful pattern
-    ├── OptimizedExample.swift          Core lesson — optimized pattern
-    ├── IsolatedRegionsExample.swift    Live region above, static region below
-    ├── LiveRowsExample.swift           Mixed live + static rows in one feed
-    ├── UserInputExample.swift          TextField / Slider / Button cascade
-    └── Assets.xcassets/                Empty AppIcon + AccentColor placeholders
+    ├── DemoAppApp.swift                      @main — owns and injects the RerenderStore
+    ├── ContentView.swift                     NavigationStack + List of examples
+    ├── Assets.xcassets/                      Empty AppIcon + AccentColor placeholders
+    ├── Models/
+    │   └── Ticker.swift                      @Observable timer; driven by a .task modifier
+    ├── Components/                           Shared views used by multiple examples
+    │   ├── DashboardHeader.swift
+    │   ├── LiveBadge.swift
+    │   ├── ChartCard.swift
+    │   ├── ControlsCard.swift
+    │   ├── LivePreview.swift
+    │   └── StaticInfoCard.swift
+    └── Examples/                             One screen per file
+        ├── WastefulExample.swift             Core lesson — wasteful pattern
+        ├── OptimizedExample.swift            Core lesson — optimized pattern
+        ├── IsolatedRegionsExample.swift      Live region above, static region below
+        ├── LiveRowsExample.swift             Mixed live + static rows in one feed
+        ├── UserInputExample.swift            TextField / Slider / Button at the parent
+        └── UserInputIsolatedExample.swift    Same controls inside a leaf-owned @State cluster
 ```
 
-Each example owns its own `@State private var ticker = Ticker()` — popping back to the list cancels the timer's `Task`, and pushing into another example starts a fresh one. Each example also calls `RerenderStore.shared.reset()` in `.onAppear` so the HUD numbers always start at zero for the screen you're looking at.
+## How the store is injected
+
+`DemoAppApp` owns the store and injects it once at the scene root:
+
+```swift
+@main
+struct DemoAppApp: App {
+    @State private var rerenderStore = RerenderStore()
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environment(rerenderStore)
+        }
+    }
+}
+```
+
+Every example reads the same store via `@Environment(RerenderStore.self) private var rerenderStore` and calls `rerenderStore.reset()` in `.onAppear` so the HUD numbers always start at zero for the screen you're looking at. The HUD overlay (`.rerenderHUD()` on `ContentView`) also reads the store from the environment, so it shows counts from all `.rerender()`-wrapped views below the injection point.
+
+## How the ticker stays honest
+
+Each example that needs a timer owns its own `@State private var ticker = Ticker()` and starts the tick loop via:
+
+```swift
+.task { await ticker.run() }
+```
+
+`.task` ties the async work to the view's *visibility*, not to the `@State` property's lifetime. When SwiftUI starts popping the destination view, `.task` cancels the loop immediately — so no stale Ticker keeps ticking in the background and no orphan records leak into the HUD after you navigate away. Pushing back into the same example starts a fresh loop from a fresh `Ticker` instance.
 
 ## What the HUD shows
 
@@ -58,7 +106,7 @@ Each row in the HUD is one `.rerender()` call site:
 - **Reason** — the changed stored-property names from the last re-render (e.g. `tick`), or `<external signal>` when the wrapped view's struct didn't change but the body ran anyway, or `initial` on first appearance.
 - **Count** — total body re-evaluations since the last reset. Color-coded green / yellow / red at thresholds of 5 and 20.
 
-The HUD has a **Reset** button in its footer that clears all counts without resetting any other state. There's also a **Reset** button in the navigation toolbar at the root list, for resetting from outside any example screen.
+Rows are sorted by count descending, then by label ascending, so ties resolve stably instead of jittering when counts are equal. The HUD has a **Reset** button in its footer that clears all counts without touching any other state.
 
 ## Build commands
 
