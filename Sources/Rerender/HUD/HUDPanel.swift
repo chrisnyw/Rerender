@@ -14,13 +14,20 @@ let rerenderHUDCoordSpace = "RerenderHUDContainer"
 struct HUDPanel: View {
     let store: RerenderStore
     let containerSize: CGSize
+    var onFrameChange: ((CGRect) -> Void)?
     @State private var corner: HUDCorner
     @State private var dragOffset: CGSize = .zero
     @State private var isExpanded: Bool = true
 
-    init(store: RerenderStore, containerSize: CGSize, initialCorner: HUDCorner) {
+    init(
+        store: RerenderStore,
+        containerSize: CGSize,
+        initialCorner: HUDCorner,
+        onFrameChange: ((CGRect) -> Void)? = nil
+    ) {
         self.store = store
         self.containerSize = containerSize
+        self.onFrameChange = onFrameChange
         self._corner = State(initialValue: initialCorner)
     }
 
@@ -32,9 +39,11 @@ struct HUDPanel: View {
             if isExpanded {
                 Divider()
                 HUDList(store: store)
-                HUDFooter(count: store.stats.count) {
+                HUDFooter(count: store.stats.count, onReset: {
                     store.reset()
-                }
+                }, onCopy: {
+                    copyStatsToClipboard()
+                })
             }
         }
         .padding(10)
@@ -44,6 +53,11 @@ struct HUDPanel: View {
                 .strokeBorder(.white.opacity(0.15))
         }
         .frame(width: 280)
+        .onGeometryChange(for: CGRect.self) { proxy in
+            proxy.frame(in: .global)
+        } action: { frame in
+            onFrameChange?(frame)
+        }
         .font(.system(.caption, design: .monospaced))
         .shadow(radius: 6)
         .offset(dragOffset)
@@ -56,6 +70,17 @@ struct HUDPanel: View {
                 dragOffset = value.translation
             }
             .onEnded(handleDragEnd)
+    }
+
+    private func copyStatsToClipboard() {
+        guard let data = try? store.exportJSON(),
+              let string = String(data: data, encoding: .utf8) else { return }
+        #if canImport(UIKit)
+        UIPasteboard.general.string = string
+        #elseif canImport(AppKit)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(string, forType: .string)
+        #endif
     }
 
     private func handleDragEnd(value: DragGesture.Value) {

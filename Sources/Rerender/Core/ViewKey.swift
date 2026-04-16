@@ -10,7 +10,7 @@
 ///
 /// Two views are considered the same row in the HUD if they share the
 /// same ``label``, ``file``, and ``line``.
-public struct ViewKey: Hashable, Sendable {
+public struct ViewKey: Hashable, Sendable, Codable {
     /// The label used in the HUD — either the explicit string passed
     /// to `.rerender("…")` or the file's basename when no label was given.
     public let label: String

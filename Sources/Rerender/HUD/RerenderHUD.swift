@@ -19,11 +19,9 @@ public extension View {
     ///         .rerenderHUD()
     ///
     /// Requires a ``RerenderStore`` in the SwiftUI environment — without
-    /// one, this modifier is a no-op. The user can drag the HUD by its
-    /// header and it will snap to the nearest of the four screen corners
-    /// on release. Tap the chevron in the header to collapse to a
-    /// title-only strip. Tap any row to print full stats to the console
-    /// and pulse-border the view on screen.
+    /// one, this modifier is a no-op. On iOS the HUD renders in a
+    /// separate `UIWindow` above the navigation bar so taps never leak
+    /// to toolbar buttons. On macOS it falls back to a SwiftUI overlay.
     ///
     /// In release builds this call expands to a no-op.
     ///
@@ -47,6 +45,11 @@ struct RerenderHUDModifier: ViewModifier {
                 .overlayPreferenceValue(RerenderFrameKey.self) { frames in
                     PulseBorderOverlay(store: store, frames: frames)
                 }
+                #if canImport(UIKit)
+                .background {
+                    HUDWindowBridge(store: store, alignment: alignment)
+                }
+                #else
                 .overlay {
                     GeometryReader { proxy in
                         HUDPanel(
@@ -58,6 +61,7 @@ struct RerenderHUDModifier: ViewModifier {
                     .padding(8)
                     .coordinateSpace(.named(rerenderHUDCoordSpace))
                 }
+                #endif
         } else {
             content
         }

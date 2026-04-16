@@ -35,7 +35,7 @@ import Observation
 @Observable
 public final class RerenderStore {
     /// Per-view render statistics shown in the HUD.
-    public struct Stats: Sendable, Equatable {
+    public struct Stats: Sendable, Equatable, Codable {
         /// Total body re-evaluations recorded for this view since the
         /// last reset.
         public var count: Int = 0
@@ -102,6 +102,12 @@ public final class RerenderStore {
     /// The HUD modifier uses this to draw a pulse-border overlay at
     /// the tapped view's on-screen position.
     public var highlightedKey: ViewKey?
+
+    /// Main-thread responsiveness threshold in milliseconds. Hangs
+    /// exceeding this value are attributed to the most recently
+    /// rendered view. Defaults to `250`.
+    @ObservationIgnored
+    public var hangThresholdMilliseconds: Int = 250
 
     @ObservationIgnored
     private var snapshots: [ViewKey: [String: String]] = [:]
@@ -189,6 +195,36 @@ public final class RerenderStore {
         highlightedKey = nil
     }
 
+    /// Container for JSON export, versioned so consumers can detect
+    /// schema changes.
+    public struct StatsExport: Codable, Sendable {
+        public let version: Int
+        public let exportDate: Date
+        public let entries: [Entry]
+
+        public struct Entry: Codable, Sendable {
+            public let key: ViewKey
+            public let stats: Stats
+        }
+    }
+
+    /// Encodes all current stats as pretty-printed JSON.
+    public func exportJSON() throws -> Data {
+        let entries = stats
+            .map { StatsExport.Entry(key: $0.key, stats: $0.value) }
+            .sorted { $0.stats.count > $1.stats.count }
+        let export = StatsExport(version: 1, exportDate: .now, entries: entries)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(export)
+    }
+
+    /// Convenience wrapper returning a UTF-8 JSON string.
+    public func exportJSONString() throws -> String {
+        String(data: try exportJSON(), encoding: .utf8) ?? "{}"
+    }
+
     #if DEBUG
     /// Task.detached is correct here — the watchdog MUST run off the
     /// main actor to detect main-actor hangs. A regular Task inherits
@@ -200,7 +236,8 @@ public final class RerenderStore {
                 let start = clock.now
                 await MainActor.run { }
                 let elapsed = clock.now - start
-                if elapsed > .milliseconds(250) {
+                let threshold = await self?.hangThresholdMilliseconds ?? 250
+                if elapsed > .milliseconds(threshold) {
                     let comps = elapsed.components
                     let nanos = UInt64(max(0, comps.seconds)) &* 1_000_000_000
                         &+ UInt64(max(0, comps.attoseconds / 1_000_000_000))

@@ -12,10 +12,15 @@ import SwiftUI
 struct HUDFooter: View {
     let count: Int
     let onReset: () -> Void
+    let onCopy: () -> Void
 
     var body: some View {
         HStack {
             Button("Reset", action: onReset)
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+            Button("Copy JSON", systemImage: "doc.on.clipboard", action: onCopy)
+                .labelStyle(.iconOnly)
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
             Spacer()
