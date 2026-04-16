@@ -1,3 +1,11 @@
+//
+//  MirrorDiffTests.swift
+//  RerenderTests
+//
+//  Created by Chris Ng on 2026-04-16.
+//  Copyright © 2026 Chris Ng. All rights reserved.
+//
+
 import Testing
 @testable import Rerender
 

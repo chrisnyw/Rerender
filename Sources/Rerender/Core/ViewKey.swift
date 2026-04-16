@@ -1,3 +1,11 @@
+//
+//  ViewKey.swift
+//  Rerender
+//
+//  Created by Chris Ng on 2026-04-16.
+//  Copyright © 2026 Chris Ng. All rights reserved.
+//
+
 /// Stable identifier for a `.rerender()` call site.
 ///
 /// Two views are considered the same row in the HUD if they share the

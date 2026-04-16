@@ -1,3 +1,11 @@
+//
+//  StaticRegion.swift
+//  DemoApp
+//
+//  Created by Chris Ng on 2026-04-16.
+//  Copyright © 2026 Chris Ng. All rights reserved.
+//
+
 import SwiftUI
 import Rerender
 
