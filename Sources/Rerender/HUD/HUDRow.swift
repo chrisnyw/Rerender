@@ -5,6 +5,7 @@ struct HUDRow: View {
     let key: ViewKey
     let stats: RerenderStore.Stats
     let isExpanded: Bool
+    let isConsoleLoggingEnabled: Bool
     let onTap: () -> Void
 
     var body: some View {
@@ -61,7 +62,7 @@ struct HUDRow: View {
     }
 
     private func handleTap() {
-        printDetails()
+        if isConsoleLoggingEnabled { printDetails() }
         onTap()
     }
 

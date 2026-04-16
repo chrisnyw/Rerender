@@ -13,7 +13,8 @@ struct HUDList: View {
                         HUDRow(
                             key: key,
                             stats: stats,
-                            isExpanded: expandedKey == key
+                            isExpanded: expandedKey == key,
+                            isConsoleLoggingEnabled: store.isConsoleLoggingEnabled
                         ) {
                             withAnimation(.snappy) {
                                 expandedKey = expandedKey == key ? nil : key

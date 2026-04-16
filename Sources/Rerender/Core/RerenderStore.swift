@@ -86,6 +86,10 @@ public final class RerenderStore {
     /// snapshot and recording work. Defaults to `true`.
     public var isEnabled: Bool = true
 
+    /// When `false`, tapping a HUD row no longer prints stats to the
+    /// Xcode console. Defaults to `true`.
+    public var isConsoleLoggingEnabled: Bool = true
+
     /// The currently highlighted view key, set by tapping a HUD row.
     /// The HUD modifier uses this to draw a pulse-border overlay at
     /// the tapped view's on-screen position.
