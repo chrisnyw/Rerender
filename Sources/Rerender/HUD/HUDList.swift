@@ -18,6 +18,7 @@ struct HUDList: View {
                             withAnimation(.snappy) {
                                 expandedKey = expandedKey == key ? nil : key
                             }
+                            store.highlight(key)
                         }
                     }
                 }

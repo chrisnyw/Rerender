@@ -33,28 +33,49 @@ public final class RerenderStore {
         public var count: Int = 0
 
         /// Wall-clock duration of the most recent record, in nanoseconds.
-        /// Includes one inner body evaluation plus reflection overhead,
-        /// not just SwiftUI's body call.
+        /// Includes one inner body evaluation plus reflection overhead.
         public var lastDurationNanos: UInt64 = 0
 
         /// Sum of all recorded durations since the last reset.
         public var totalDurationNanos: UInt64 = 0
 
+        /// Duration of the inner view's body evaluation only (excludes
+        /// wrapper overhead and reflection), in nanoseconds. Corresponds
+        /// to the `os_signpost` interval emitted under the
+        /// `com.rerender.BodyEval` subsystem.
+        public var lastBodyDurationNanos: UInt64 = 0
+
+        /// Sum of all body-eval durations since the last reset.
+        public var totalBodyDurationNanos: UInt64 = 0
+
         /// Reason for the most recent re-render. One of:
         /// - `"initial"` — first record for this view.
         /// - A comma-joined list of changed stored-property names —
-        ///   e.g. `"tick, selection"`.
-        /// - `"<external signal>"` — the view's struct didn't change but
-        ///   its body ran anyway, usually because an `@Observable` model
-        ///   mutated.
+        ///   e.g. `"ticker.tick"` (including keypaths into `@Observable`
+        ///   models).
+        /// - `"<external signal>"` — the view's struct and its
+        ///   observable models didn't change but the body ran anyway.
         public var lastReason: String = ""
 
         /// Wall-clock timestamp of the most recent record.
         public var lastUpdate: Date = .distantPast
 
-        /// Mean duration across all records, in nanoseconds.
+        /// Number of main-thread hangs (>250ms) detected while this
+        /// view was the most recently rendered `.rerender()` call site.
+        public var hangCount: Int = 0
+
+        /// Duration of the most recent hang attributed to this view,
+        /// in nanoseconds.
+        public var lastHangDurationNanos: UInt64 = 0
+
+        /// Mean total duration across all records, in nanoseconds.
         public var averageDurationNanos: UInt64 {
             count == 0 ? 0 : totalDurationNanos / UInt64(count)
+        }
+
+        /// Mean body-eval duration across all records, in nanoseconds.
+        public var averageBodyDurationNanos: UInt64 {
+            count == 0 ? 0 : totalBodyDurationNanos / UInt64(count)
         }
     }
 
@@ -65,17 +86,37 @@ public final class RerenderStore {
     /// snapshot and recording work. Defaults to `true`.
     public var isEnabled: Bool = true
 
+    /// The currently highlighted view key, set by tapping a HUD row.
+    /// The HUD modifier uses this to draw a pulse-border overlay at
+    /// the tapped view's on-screen position.
+    public var highlightedKey: ViewKey?
+
     @ObservationIgnored
     private var snapshots: [ViewKey: [String: String]] = [:]
+
+    @ObservationIgnored
+    private var lastRecordedKey: ViewKey?
+
+    @ObservationIgnored
+    private var watchdogTask: Task<Void, Never>?
 
     /// Creates a new render store. Inject it into the SwiftUI
     /// environment so `.rerender()`-wrapped views and `.rerenderHUD()`
     /// can find it.
-    public init() {}
+    public init() {
+        #if DEBUG
+        startHangWatchdog()
+        #endif
+    }
+
+    deinit {
+        watchdogTask?.cancel()
+    }
 
     func record(
         key: ViewKey,
         durationNanos: UInt64,
+        bodyDurationNanos: UInt64,
         snapshot: [String: String]
     ) {
         guard isEnabled else { return }
@@ -94,13 +135,36 @@ public final class RerenderStore {
         }
 
         snapshots[key] = snapshot
+        lastRecordedKey = key
 
         var entry = existing ?? Stats()
         entry.count += 1
         entry.lastDurationNanos = durationNanos
         entry.totalDurationNanos &+= durationNanos
+        entry.lastBodyDurationNanos = bodyDurationNanos
+        entry.totalBodyDurationNanos &+= bodyDurationNanos
         entry.lastReason = reason
         entry.lastUpdate = .now
+        stats[key] = entry
+    }
+
+    /// Highlights a view key for 1 second, drawing a pulse-border at
+    /// its on-screen position via the HUD modifier.
+    public func highlight(_ key: ViewKey) {
+        highlightedKey = key
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            if self?.highlightedKey == key {
+                self?.highlightedKey = nil
+            }
+        }
+    }
+
+    func recordHang(durationNanos: UInt64) {
+        guard isEnabled else { return }
+        guard let key = lastRecordedKey, var entry = stats[key] else { return }
+        entry.hangCount += 1
+        entry.lastHangDurationNanos = durationNanos
         stats[key] = entry
     }
 
@@ -109,5 +173,30 @@ public final class RerenderStore {
     public func reset() {
         stats.removeAll()
         snapshots.removeAll()
+        lastRecordedKey = nil
+        highlightedKey = nil
     }
+
+    #if DEBUG
+    /// Task.detached is correct here — the watchdog MUST run off the
+    /// main actor to detect main-actor hangs. A regular Task inherits
+    /// @MainActor isolation and would hang alongside it.
+    private func startHangWatchdog() {
+        watchdogTask = Task.detached(priority: .high) { [weak self] in
+            while !Task.isCancelled {
+                let clock = ContinuousClock()
+                let start = clock.now
+                await MainActor.run { }
+                let elapsed = clock.now - start
+                if elapsed > .milliseconds(250) {
+                    let comps = elapsed.components
+                    let nanos = UInt64(max(0, comps.seconds)) &* 1_000_000_000
+                        &+ UInt64(max(0, comps.attoseconds / 1_000_000_000))
+                    await self?.recordHang(durationNanos: nanos)
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+    #endif
 }

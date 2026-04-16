@@ -1,7 +1,12 @@
 import SwiftUI
+import os
+
+#if DEBUG
+private let rerenderSignposter = OSSignposter(subsystem: "com.rerender", category: "BodyEval")
+#endif
 
 /// A view wrapper that records each body re-evaluation of its content to
-/// the shared ``RerenderStore``.
+/// the injected ``RerenderStore``.
 ///
 /// Prefer the ``SwiftUI/View/rerender(_:file:line:)`` modifier over
 /// instantiating this type directly:
@@ -10,7 +15,10 @@ import SwiftUI
 ///
 /// In `DEBUG` builds, the wrapper's `body` evaluates the wrapped content's
 /// `body` once to subscribe to its observable reads, snapshots its stored
-/// properties via `Mirror`, and dispatches a record to ``RerenderStore``.
+/// properties via `Mirror` (recursing into `@Observable` references for
+/// keypath-level attribution), and dispatches a record to the store.
+/// An `os_signpost` interval is emitted around the body evaluation under
+/// the `com.rerender.BodyEval` subsystem for Instruments profiling.
 /// In release builds it compiles to a transparent passthrough.
 public struct Rerender<Content: View>: View {
     @Environment(RerenderStore.self) private var store: RerenderStore?
@@ -50,16 +58,25 @@ public struct Rerender<Content: View>: View {
         let clock = ContinuousClock()
         let start = clock.now
         let view = content()
-        _ = view.body
-        let snapshot = MirrorDiff.snapshot(view)
-        let elapsed = clock.now - start
-        let nanos = Self.nanoseconds(from: elapsed)
+
         let key = ViewKey(label: label, file: file, line: line)
+        let signpostID = rerenderSignposter.makeSignpostID()
+        let signpostState = rerenderSignposter.beginInterval("body", id: signpostID, "\(key.label)")
+        _ = view.body
+        rerenderSignposter.endInterval("body", signpostState)
+        let bodyEnd = clock.now
+
+        let snapshot = MirrorDiff.snapshot(view)
+        let totalEnd = clock.now
+
+        let bodyNanos = Self.nanoseconds(from: bodyEnd - start)
+        let totalNanos = Self.nanoseconds(from: totalEnd - start)
 
         Task { @MainActor in
             store.record(
                 key: key,
-                durationNanos: nanos,
+                durationNanos: totalNanos,
+                bodyDurationNanos: bodyNanos,
                 snapshot: snapshot
             )
         }
@@ -81,8 +98,8 @@ public struct Rerender<Content: View>: View {
 
 public extension View {
     /// Wraps `self` in a render-counting modifier. Every body
-    /// re-evaluation is recorded against ``RerenderStore/shared`` and
-    /// shown in the HUD attached via ``rerenderHUD(alignment:)``.
+    /// re-evaluation is recorded against the injected ``RerenderStore``
+    /// and shown in the HUD attached via ``rerenderHUD(alignment:)``.
     ///
     ///     MyView()
     ///         .rerender("CartTotal")
@@ -100,6 +117,13 @@ public extension View {
         file: String = #fileID,
         line: Int = #line
     ) -> some View {
+        #if DEBUG
         Rerender(label, file: file, line: line) { self }
+            .anchorPreference(key: RerenderFrameKey.self, value: .bounds) { anchor in
+                [ViewKey(label: label, file: file, line: line): anchor]
+            }
+        #else
+        Rerender(label, file: file, line: line) { self }
+        #endif
     }
 }

@@ -1,10 +1,22 @@
+import Observation
+
 enum MirrorDiff {
-    static func snapshot(_ value: Any) -> [String: String] {
+    static func snapshot(_ value: Any, depth: Int = 0) -> [String: String] {
         let mirror = Mirror(reflecting: value)
         var result: [String: String] = [:]
         for child in mirror.children {
-            guard let label = child.label else { continue }
-            result[label] = String(describing: child.value)
+            guard var label = child.label else { continue }
+            if depth > 0, label.hasPrefix("_") {
+                label = String(label.dropFirst())
+            }
+            if depth < 1, child.value is any Observable {
+                let nested = snapshot(child.value, depth: depth + 1)
+                for (nestedKey, nestedValue) in nested {
+                    result["\(label).\(nestedKey)"] = nestedValue
+                }
+            } else {
+                result[label] = String(describing: child.value)
+            }
         }
         return result
     }

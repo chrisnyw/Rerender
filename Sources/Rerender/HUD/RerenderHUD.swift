@@ -14,7 +14,8 @@ public extension View {
     /// one, this modifier is a no-op. The user can drag the HUD by its
     /// header and it will snap to the nearest of the four screen corners
     /// on release. Tap the chevron in the header to collapse to a
-    /// title-only strip.
+    /// title-only strip. Tap any row to print full stats to the console
+    /// and pulse-border the view on screen.
     ///
     /// In release builds this call expands to a no-op.
     ///
@@ -34,17 +35,21 @@ struct RerenderHUDModifier: ViewModifier {
     func body(content: Content) -> some View {
         #if DEBUG
         if let store {
-            content.overlay {
-                GeometryReader { proxy in
-                    HUDPanel(
-                        store: store,
-                        containerSize: proxy.size,
-                        initialCorner: HUDCorner(alignment: alignment)
-                    )
+            content
+                .overlayPreferenceValue(RerenderFrameKey.self) { frames in
+                    PulseBorderOverlay(store: store, frames: frames)
                 }
-                .padding(8)
-                .coordinateSpace(.named(rerenderHUDCoordSpace))
-            }
+                .overlay {
+                    GeometryReader { proxy in
+                        HUDPanel(
+                            store: store,
+                            containerSize: proxy.size,
+                            initialCorner: HUDCorner(alignment: alignment)
+                        )
+                    }
+                    .padding(8)
+                    .coordinateSpace(.named(rerenderHUDCoordSpace))
+                }
         } else {
             content
         }
@@ -53,3 +58,39 @@ struct RerenderHUDModifier: ViewModifier {
         #endif
     }
 }
+
+#if DEBUG
+struct PulseBorderOverlay: View {
+    let store: RerenderStore
+    let frames: [ViewKey: Anchor<CGRect>]
+
+    var body: some View {
+        if let key = store.highlightedKey, let anchor = frames[key] {
+            GeometryReader { proxy in
+                let rect = proxy[anchor]
+                PulseBorder(rect: rect)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+struct PulseBorder: View {
+    let rect: CGRect
+    @State private var opacity: Double = 1.0
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4)
+            .strokeBorder(.red, lineWidth: 3)
+            .frame(width: rect.width, height: rect.height)
+            .position(x: rect.midX, y: rect.midY)
+            .opacity(opacity)
+            .onAppear {
+                opacity = 1.0
+                withAnimation(.easeOut(duration: 1.0)) {
+                    opacity = 0
+                }
+            }
+    }
+}
+#endif

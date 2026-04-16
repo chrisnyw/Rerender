@@ -11,6 +11,14 @@ struct HUDRow: View {
         VStack(alignment: .leading, spacing: 4) {
             Button(action: handleTap) {
                 HStack(alignment: .top, spacing: 8) {
+                    if stats.hangCount > 0 {
+                        Text("HANG")
+                            .font(.system(size: 7, weight: .black))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 3)
+                            .padding(.vertical, 1)
+                            .background(.red, in: Capsule())
+                    }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(key.label)
                             .font(.caption2.bold())
@@ -30,9 +38,17 @@ struct HUDRow: View {
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(formatNanos(stats.lastDurationNanos)) last · \(formatNanos(stats.averageDurationNanos)) avg")
+                    Text("body \(formatNanos(stats.lastBodyDurationNanos)) last · \(formatNanos(stats.averageBodyDurationNanos)) avg")
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
+                    Text("total \(formatNanos(stats.lastDurationNanos)) last · \(formatNanos(stats.averageDurationNanos)) avg")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    if stats.hangCount > 0 {
+                        Text("\(stats.hangCount) hang\(stats.hangCount == 1 ? "" : "s") · last \(formatNanos(stats.lastHangDurationNanos))")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.red)
+                    }
                     Text(key.displayName)
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
@@ -54,7 +70,9 @@ struct HUDRow: View {
         [Rerender] \(key.label)
           Count:    \(stats.count)
           Reason:   \(stats.lastReason)
-          Duration: \(formatNanos(stats.lastDurationNanos)) last / \(formatNanos(stats.averageDurationNanos)) avg / \(formatNanos(stats.totalDurationNanos)) total
+          Body:     \(formatNanos(stats.lastBodyDurationNanos)) last / \(formatNanos(stats.averageBodyDurationNanos)) avg
+          Total:    \(formatNanos(stats.lastDurationNanos)) last / \(formatNanos(stats.averageDurationNanos)) avg / \(formatNanos(stats.totalDurationNanos)) total
+          Hangs:    \(stats.hangCount)
           Updated:  \(stats.lastUpdate)
           Key:      \(key.displayName)
         """)
