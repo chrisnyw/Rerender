@@ -30,7 +30,7 @@ struct HUDPanel: View {
             }
         }
         .padding(10)
-        .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
         .overlay {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(.white.opacity(0.15))

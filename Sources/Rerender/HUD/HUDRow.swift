@@ -4,24 +4,60 @@ import SwiftUI
 struct HUDRow: View {
     let key: ViewKey
     let stats: RerenderStore.Stats
+    let isExpanded: Bool
+    let onTap: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(key.label)
-                    .font(.caption2.bold())
-                Text(stats.lastReason)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+        VStack(alignment: .leading, spacing: 4) {
+            Button(action: handleTap) {
+                HStack(alignment: .top, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(key.label)
+                            .font(.caption2.bold())
+                        Text(stats.lastReason)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    Spacer(minLength: 4)
+                    Text("\(stats.count)×")
+                        .font(.caption2.monospacedDigit().bold())
+                        .foregroundStyle(countColor)
+                }
             }
-            Spacer(minLength: 4)
-            Text("\(stats.count)×")
-                .font(.caption2.monospacedDigit().bold())
-                .foregroundStyle(countColor)
+            .buttonStyle(.plain)
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(formatNanos(stats.lastDurationNanos)) last · \(formatNanos(stats.averageDurationNanos)) avg")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Text(key.displayName)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.leading, 4)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
         .padding(.vertical, 2)
+    }
+
+    private func handleTap() {
+        printDetails()
+        onTap()
+    }
+
+    private func printDetails() {
+        print("""
+        [Rerender] \(key.label)
+          Count:    \(stats.count)
+          Reason:   \(stats.lastReason)
+          Duration: \(formatNanos(stats.lastDurationNanos)) last / \(formatNanos(stats.averageDurationNanos)) avg / \(formatNanos(stats.totalDurationNanos)) total
+          Updated:  \(stats.lastUpdate)
+          Key:      \(key.displayName)
+        """)
     }
 
     private var countColor: Color {
@@ -30,6 +66,15 @@ struct HUDRow: View {
         case ..<20: .yellow
         default:    .red
         }
+    }
+
+    private func formatNanos(_ nanos: UInt64) -> String {
+        let us = Double(nanos) / 1_000
+        if us < 1_000 {
+            return "\(Int(us))μs"
+        }
+        let ms = us / 1_000
+        return String(format: "%.2fms", ms)
     }
 }
 #endif

@@ -3,13 +3,22 @@ import SwiftUI
 
 struct HUDList: View {
     let store: RerenderStore
+    @State private var expandedKey: ViewKey?
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 4) {
                 ForEach(sortedKeys, id: \.self) { key in
                     if let stats = store.stats[key] {
-                        HUDRow(key: key, stats: stats)
+                        HUDRow(
+                            key: key,
+                            stats: stats,
+                            isExpanded: expandedKey == key
+                        ) {
+                            withAnimation(.snappy) {
+                                expandedKey = expandedKey == key ? nil : key
+                            }
+                        }
                     }
                 }
             }
