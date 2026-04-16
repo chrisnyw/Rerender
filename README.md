@@ -48,10 +48,11 @@ Rerender is the always-on, in-app, zero-setup middle ground. Not a replacement f
 - **Render counting** with per-view body re-evaluation counts, sorted by frequency.
 - **Reason attribution** — reports which stored property changed (e.g. `"tick"`) or which `@Observable` model keypath mutated (e.g. `"ticker.tick"`). Falls back to `"<external signal>"` only when deep reflection can't detect the change.
 - **`os_signpost` body-eval timing** — measures the inner view's actual body evaluation separately from wrapper overhead. Shows up in Instruments under `com.rerender.BodyEval` for profiling. The HUD shows both body and total durations.
-- **Hang watchdog** — a high-priority background poller detects main-thread hangs >250ms and attributes them to the most recently rendered `.rerender()` call site. Affected rows show a red HANG badge.
+- **Hang watchdog** — a high-priority background poller detects main-thread hangs and attributes them to the most recently rendered `.rerender()` call site. Affected rows show a red HANG badge. Threshold is configurable via `rerenderStore.hangThresholdMilliseconds` (default 250ms).
 - **Pulse-border** — tap any HUD row to flash a red border around the actual view on screen for 1 second, so you can see *where* it is, not just its name.
-- **Draggable HUD** — drag the header to any corner; it snaps on release. Collapse to a title strip with the chevron. Tap a row to expand inline detail (body timing, file location, hang count).
+- **Draggable HUD** — drag the header to any corner; it snaps on release. Collapse to a title strip with the chevron. Tap a row to expand inline detail (body timing, file location, hang count). On iOS the HUD renders in a separate `UIWindow` above the navigation bar so taps never leak to toolbar buttons.
 - **Console logging** — every HUD row tap prints full stats to the Xcode console. Controllable via `rerenderStore.isConsoleLoggingEnabled`.
+- **Export to JSON** — tap the clipboard icon in the HUD footer to copy all stats as pretty-printed JSON to the system pasteboard. Or call `rerenderStore.exportJSON()` / `exportJSONString()` programmatically for CI integration.
 - **Dependency injection** — no singleton. Create a `RerenderStore`, inject it via `.environment()`, and both `.rerender()` and `.rerenderHUD()` pick it up. Supports multiple independent stores for isolated subtrees or testing.
 - **Zero release cost** — every modifier and the entire HUD compile to no-ops under `#if !DEBUG`. Leave them in production code.
 
@@ -60,7 +61,7 @@ Rerender is the always-on, in-app, zero-setup middle ground. Not a replacement f
 Swift Package Manager:
 
 ```swift
-.package(url: "https://github.com/<your-handle>/Rerender.git", from: "0.2.0")
+.package(url: "https://github.com/<your-handle>/Rerender.git", from: "0.3.0")
 ```
 
 Then add `"Rerender"` to your target's dependencies.
@@ -106,7 +107,7 @@ RootView()
     .rerenderHUD(alignment: .bottomLeading)
 ```
 
-Renders a draggable, collapsible floating panel over the attached view with a ranked list of every tracked view. Drag the header to any corner — it snaps on release. Tap the chevron to collapse to a title strip. The HUD reads the same store as `.rerender()` — attach it below the `.environment(rerenderStore)` injection.
+Renders a draggable, collapsible floating panel with a ranked list of every tracked view. On iOS the panel lives in a separate `UIWindow` above the navigation bar, so it never competes with toolbar buttons for touches. On macOS it falls back to a SwiftUI overlay. Drag the header to any corner — it snaps on release. Tap the chevron to collapse to a title strip. The HUD reads the same store as `.rerender()` — attach it below the `.environment(rerenderStore)` injection.
 
 ### Tap a HUD row
 
@@ -126,7 +127,24 @@ rerenderStore.isEnabled = false
 
 // Turn off console logging on HUD row tap
 rerenderStore.isConsoleLoggingEnabled = false
+
+// Adjust the hang detection threshold (default 250ms)
+rerenderStore.hangThresholdMilliseconds = 100  // catch micro-hangs
 ```
+
+### Export stats
+
+The HUD footer has a **Copy** button (clipboard icon) that encodes all stats as JSON and copies to the system pasteboard. You can also export programmatically:
+
+```swift
+// Get raw Data
+let jsonData = try rerenderStore.exportJSON()
+
+// Or a UTF-8 String
+let jsonString = try rerenderStore.exportJSONString()
+```
+
+The export uses a versioned `StatsExport` envelope (`version: 1`) with ISO 8601 dates and sorted keys, suitable for diffing across builds or feeding into a CI dashboard.
 
 ### Reset programmatically
 
@@ -172,7 +190,7 @@ Each `.rerender()` invocation:
 
 ## Hang detection
 
-A high-priority `Task.detached` polls `MainActor.run { }` every 100ms. If the main actor takes longer than 250ms to respond, the hang is attributed to the `ViewKey` that was most recently recorded by `.rerender()`. The `Stats` struct exposes `hangCount` and `lastHangDurationNanos`, and the HUD shows a red **HANG** pill on affected rows.
+A high-priority `Task.detached` polls `MainActor.run { }` every 100ms. If the main actor takes longer than the configured threshold to respond (default 250ms, adjustable via `hangThresholdMilliseconds`), the hang is attributed to the `ViewKey` that was most recently recorded by `.rerender()`. The `Stats` struct exposes `hangCount` and `lastHangDurationNanos`, and the HUD shows a red **HANG** pill on affected rows.
 
 The watchdog starts automatically when `RerenderStore` is created (DEBUG builds only) and stops when the store is deallocated.
 
@@ -184,7 +202,7 @@ These are real and worth knowing before you trust a number:
 2. **Body-eval timing includes the observation-hoist overhead.** `Rerender.body` calls `_ = view.body` to subscribe to the inner view's observables. This means the measured body duration is one *extra* body evaluation, not the one SwiftUI runs for rendering. The `os_signpost` interval lets you verify against Instruments if precision matters.
 3. **View identity uses `#fileID:#line` by default.** Fragile across refactors. Pass an explicit label for anything long-lived: `.rerender("CartSummary")`.
 4. **Mirror reflection has a cost.** Not benchmarked yet. If it shows up in your profile, set `rerenderStore.isEnabled = false` to short-circuit all work, or file an issue — sampling is a straightforward fix.
-5. **Potential overlap feedback.** If `.rerenderHUD()` observation invalidates a subtree containing `.rerender()`, counts can bias upward. Haven't seen it in practice; if it bites, moving the HUD to a separate `UIWindow` is the fix.
+5. **Potential overlap feedback.** If `.rerenderHUD()` observation invalidates a subtree containing `.rerender()`, counts can bias upward. On iOS the HUD already renders in a separate `UIWindow`, which mitigates this. On macOS (where the overlay fallback is used) it's theoretically possible but hasn't been observed in practice.
 6. **Hang attribution is probabilistic.** The watchdog attributes a hang to whichever view was most recently recorded, not necessarily the view whose body caused the hang. For single-view hangs this is accurate; for complex subtrees the attribution is a best-guess starting point.
 
 ## Positioning
@@ -193,7 +211,7 @@ Rerender is **focused**, not a toolkit. If you want network inspection, keychain
 
 ## Roadmap
 
-- **v0.3** — Widget / Live Activity support; separate `UIWindow` for the HUD to avoid hit-test conflicts with navigation bars; configurable hang threshold; export stats to JSON.
+- **v0.4** — Widget / Live Activity support; configurable sampling rate for Mirror reflection; deeper `@Observable` traversal (>1 level); separate `UIWindow` for macOS HUD.
 
 ## License
 
