@@ -4,34 +4,23 @@
 
 A tiny, focused debug tool for spotting wasted SwiftUI invalidations. DEBUG-only, zero cost in release builds.
 
-```swift
-import Rerender
+## Why this exists
 
-@main
-struct MyApp: App {
-    @State private var rerenderStore = RerenderStore()
+I built Rerender because I was struggling with SwiftUI performance and had no good way to see what was going wrong.
 
-    var body: some Scene {
-        WindowGroup {
-            Dashboard()
-                .environment(rerenderStore)
-        }
-    }
-}
+I was working on an app where certain screens would lag — scroll stutters, delayed tap responses, animations dropping frames. I knew *something* was causing excessive view re-evaluations, but I couldn't figure out *what*. SwiftUI's invalidation model is powerful but opaque: a single `@Observable` property read in the wrong parent can silently cascade re-evaluations across an entire view tree, and nothing in Xcode tells you it's happening until you're already in a profiling session.
 
-struct Dashboard: View {
-    var body: some View {
-        VStack {
-            Header().rerender("Header")
-            LiveClock(tick: tick).rerender("LiveClock")
-            ChartCard(label: "Revenue").rerender("Chart/Revenue")
-        }
-        .rerenderHUD()
-    }
-}
-```
+I spent hours in Instruments trying to correlate signpost data with specific views. I sprinkled `_printChanges()` everywhere, only to drown in console output and forget to remove the calls. I'd fix one hotspot, ship, and discover another a week later. What I really wanted was something always visible while I was using the app — a live dashboard that answered: *which views are re-rendering right now, how often, and why is each one re-evaluating?*
 
-You get an overlay listing each wrapped view, how many times its body has been re-evaluated, and which property or `@Observable` keypath actually changed.
+Nothing on the shelf quite fit:
+
+- **Apple Instruments 26 SwiftUI template** — the gold standard, but requires profiling mode, Xcode, and a willingness to stop what you're doing and profile.
+- **DebugSwift's render tracking** — a kitchen-sink toolkit with a beta re-render feature: border + count only, no reason attribution, no `@Observable` awareness.
+- **`_printChanges()`** — private API, text-only, easy to miss in the log firehose, and you have to remember to remove every call before shipping.
+
+So I built Rerender: the always-on, in-app, zero-setup middle ground. Drop `.rerender()` on the views you're suspicious of, attach `.rerenderHUD()` at the root, and keep building your feature. The counts and reasons update live as you interact. When something spikes, you see it immediately — not after a 10-minute Instruments session.
+
+It's not a replacement for Instruments when you need nanosecond-accurate profiling. It's a replacement for *not noticing* you have a performance problem until your users complain.
 
 ## Screenshots & Demo
 
@@ -51,16 +40,6 @@ You get an overlay listing each wrapped view, how many times its body has been r
 
 ![Console Output](Assets/console-output.png)
 
-## Why this exists
-
-SwiftUI's invalidation model is notoriously hard to reason about. A parent reads one `@Observable` property and the whole subtree re-evaluates. A "static" child turns out to re-run its body 400 times per second. The existing options are:
-
-- **Apple Instruments 26 SwiftUI template** — the gold standard, but requires profiling mode, Xcode, and a willingness to interrupt your flow.
-- **DebugSwift's render tracking** — kitchen-sink toolkit, border + count only, no reason attribution, no `@Observable` awareness.
-- **`_printChanges()`** — private API, text-only, easy to miss in the log firehose.
-
-Rerender is the always-on, in-app, zero-setup middle ground. Not a replacement for Instruments when you're hunting a real performance bug — a replacement for *noticing* you have one.
-
 ## Features
 
 - **Render counting** with per-view body re-evaluation counts, sorted by frequency.
@@ -68,7 +47,7 @@ Rerender is the always-on, in-app, zero-setup middle ground. Not a replacement f
 - **`os_signpost` body-eval timing** — measures the inner view's actual body evaluation separately from wrapper overhead. Shows up in Instruments under `com.rerender.BodyEval` for profiling. The HUD shows both body and total durations.
 - **Hang watchdog** — a high-priority background poller detects main-thread hangs and attributes them to the most recently rendered `.rerender()` call site. Affected rows show a red HANG badge. Threshold is configurable via `rerenderStore.hangThresholdMilliseconds` (default 250ms).
 - **Pulse-border** — tap any HUD row to flash a red border around the actual view on screen for 1 second, so you can see *where* it is, not just its name.
-- **Draggable HUD** — drag the header to any corner; it snaps on release. Collapse to a title strip with the chevron. Tap a row to expand inline detail (body timing, file location, hang count). On iOS the HUD renders in a separate `UIWindow` above the navigation bar so taps never leak to toolbar buttons.
+- **Draggable HUD** — drag the header to any corner; it snaps on release. Collapse to a title strip with the chevron. Tap a row to expand inline detail (body timing, file location, hang count). On iOS the HUD renders in a separate `UIWindow` above the navigation bar so taps never leak to toolbar buttons. Forces dark color scheme for readability regardless of system appearance.
 - **Console logging** — every HUD row tap prints full stats to the Xcode console. Controllable via `rerenderStore.isConsoleLoggingEnabled`.
 - **Export to JSON** — tap the clipboard icon in the HUD footer to copy all stats as pretty-printed JSON to the system pasteboard. Or call `rerenderStore.exportJSON()` / `exportJSONString()` programmatically for CI integration.
 - **Dependency injection** — no singleton. Create a `RerenderStore`, inject it via `.environment()`, and both `.rerender()` and `.rerenderHUD()` pick it up. Supports multiple independent stores for isolated subtrees or testing.
@@ -93,6 +72,8 @@ Requires iOS 17 / macOS 14 and Swift 6.
 Create a `RerenderStore` at your app root and inject it into the SwiftUI environment:
 
 ```swift
+import Rerender
+
 @main
 struct MyApp: App {
     @State private var rerenderStore = RerenderStore()
@@ -120,7 +101,8 @@ Wraps the view in a counter that records every body re-evaluation to the injecte
 ### Show the HUD
 
 ```swift
-RootView()
+ContentView()
+    .environment(rerenderStore)
     .rerenderHUD()                       // default: top trailing
     .rerenderHUD(alignment: .bottomLeading)
 ```
@@ -206,6 +188,21 @@ Each `.rerender()` invocation:
 
 5. **Reports its on-screen frame** via an `anchorPreference` to the nearest `rerenderHUD()` ancestor, enabling the pulse-border overlay when a HUD row is tapped.
 
+> **Important:** the observation hoist (`_ = view.body`) only captures reads that happen *eagerly* during body construction. Reads inside `ForEach` content closures, `LazyVStack` builders, or other deferred containers are invisible to it — SwiftUI evaluates those closures later during its own render pass. Extract observable values to a `let` above the lazy container so they're read eagerly:
+>
+> ```swift
+> // Bad — read inside ForEach closure, invisible to Rerender
+> ForEach(items) { item in
+>     Text("\(model.count)")
+> }
+>
+> // Good — read extracted, tracked by Rerender
+> let count = model.count
+> ForEach(items) { item in
+>     Text("\(count)")
+> }
+> ```
+
 ## Hang detection
 
 A high-priority `Task.detached` polls `MainActor.run { }` every 100ms. If the main actor takes longer than the configured threshold to respond (default 250ms, adjustable via `hangThresholdMilliseconds`), the hang is attributed to the `ViewKey` that was most recently recorded by `.rerender()`. The `Stats` struct exposes `hangCount` and `lastHangDurationNanos`, and the HUD shows a red **HANG** pill on affected rows.
@@ -222,6 +219,7 @@ These are real and worth knowing before you trust a number:
 4. **Mirror reflection has a cost.** Not benchmarked yet. If it shows up in your profile, set `rerenderStore.isEnabled = false` to short-circuit all work, or file an issue — sampling is a straightforward fix.
 5. **Potential overlap feedback.** If `.rerenderHUD()` observation invalidates a subtree containing `.rerender()`, counts can bias upward. On iOS the HUD already renders in a separate `UIWindow`, which mitigates this. On macOS (where the overlay fallback is used) it's theoretically possible but hasn't been observed in practice.
 6. **Hang attribution is probabilistic.** The watchdog attributes a hang to whichever view was most recently recorded, not necessarily the view whose body caused the hang. For single-view hangs this is accurate; for complex subtrees the attribution is a best-guess starting point.
+7. **Observable reads inside deferred closures aren't hoisted.** `ForEach` content closures, `LazyVStack` builders, and similar deferred containers are stored — not called — during `_ = view.body`. Extract the observable value to a `let` above the container so Rerender can track it (see the note in [How attribution works](#how-attribution-works)).
 
 ## Positioning
 
