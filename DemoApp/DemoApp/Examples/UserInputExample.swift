@@ -47,6 +47,7 @@ struct UserInputExample: View {
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("User input")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { rerenderStore.reset() }

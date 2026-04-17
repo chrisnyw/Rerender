@@ -36,6 +36,7 @@ struct UserInputIsolatedExample: View {
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("User input — isolated")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { rerenderStore.reset() }

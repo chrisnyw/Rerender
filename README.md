@@ -33,6 +33,24 @@ struct Dashboard: View {
 
 You get an overlay listing each wrapped view, how many times its body has been re-evaluated, and which property or `@Observable` keypath actually changed.
 
+## Screenshots & Demo
+
+| Wasteful vs Optimized | Isolated Regions | User Input Cascade |
+|---|---|---|
+| ![Wasteful vs Optimized](Assets/wasteful-vs-optimized.gif) | ![Isolated Regions](Assets/isolated-regions.gif) | ![User Input](Assets/user-input.gif) |
+| Every child re-renders on every tick vs only the leaves that read the ticker. | Live region ticks up; static region stays at 1×. | Every keystroke re-renders static cards — the wasteful default. |
+
+### HUD Features
+
+| Tap to Expand | Pulse Border | Drag to Corner |
+|---|---|---|
+| <img src="./Assets/hud-tap-expand.png" width="480"> | ![Pulse Border](Assets/hud-pulse-border.gif) | ![Drag to Corner](Assets/hud-drag.gif) |
+| Tap any row for body timing, file location, and hang count. | Tapping a row flashes a red border on the actual view. | Drag the header; it snaps to the nearest corner. |
+
+### Console Output
+
+![Console Output](Assets/console-output.png)
+
 ## Why this exists
 
 SwiftUI's invalidation model is notoriously hard to reason about. A parent reads one `@Observable` property and the whole subtree re-evaluates. A "static" child turns out to re-run its body 400 times per second. The existing options are:

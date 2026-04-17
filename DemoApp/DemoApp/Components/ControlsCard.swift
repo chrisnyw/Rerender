@@ -12,6 +12,7 @@ struct ControlsCard: View {
     @Binding var displayName: String
     @Binding var fontScale: Double
     @Binding var bumpCount: Int
+    @FocusState private var isTextFieldFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -27,6 +28,8 @@ struct ControlsCard: View {
                     .textFieldStyle(.roundedBorder)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled(true)
+                    .focused($isTextFieldFocused)
+                    .onSubmit { isTextFieldFocused = false }
             }
 
             VStack(alignment: .leading, spacing: 4) {

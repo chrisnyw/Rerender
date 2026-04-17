@@ -60,6 +60,7 @@ struct HUDPanel: View {
         }
         .font(.system(.caption, design: .monospaced))
         .shadow(radius: 6)
+        .environment(\.colorScheme, .dark)
         .offset(dragOffset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
     }

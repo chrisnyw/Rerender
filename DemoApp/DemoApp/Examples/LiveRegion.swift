@@ -51,10 +51,11 @@ private struct LivePulse: View {
     let ticker: Ticker
 
     var body: some View {
+        let currentTick = ticker.tick
         HStack(spacing: 6) {
             ForEach(0..<5, id: \.self) { index in
                 Circle()
-                    .fill(ticker.tick % 5 == index ? Color.green : Color.green.opacity(0.2))
+                    .fill(currentTick % 5 == index ? Color.green : Color.green.opacity(0.2))
                     .frame(width: 10, height: 10)
             }
             Spacer()
