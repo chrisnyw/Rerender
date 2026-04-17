@@ -1,5 +1,10 @@
 # Rerender
 
+[![SwiftVersion](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fchrisnyw%2FRerender%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/chrisnyw/Rerender)
+[![Platform](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fchrisnyw%2FRerender%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/chrisnyw/Rerender)
+![SPM](https://img.shields.io/badge/SPM-compatible-green.svg)
+[![License: MIT](https://img.shields.io/github/license/chrisnyw/Rerender?label=License)](https://github.com/chrisnyw/Rerender/blob/main/LICENSE)
+
 **Drop `.rerender()` on any SwiftUI view, see exactly how many times it re-evaluates and why.**
 
 A tiny, focused debug tool for spotting wasted SwiftUI invalidations. DEBUG-only, zero cost in release builds.
